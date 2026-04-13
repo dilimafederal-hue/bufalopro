@@ -1,659 +1,627 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BúfaloPro v3 - Gestão de Fazenda de Búfalos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BúfaloPro v4 - Supabase</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { color-scheme: dark; }
-    body { font-family: 'Inter', sans-serif; background: #020617; }
-    .glass { background: rgba(8, 12, 24, 0.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(148,163,184,0.1); }
-    .glass-strong { background: rgba(5, 8, 18, 0.9); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border: 1px solid rgba(148,163,184,0.12); }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #020617; }
-    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #334155; }
-    .nav-item.active { background: rgba(16,185,129,0.15); color: #10b981; box-shadow: inset 0 0 0 1px rgba(16,185,129,0.2); }
-    input, select, textarea { background: rgba(15,23,42,0.6) !important; border-color: rgba(148,163,184,0.2) !important; }
-    input:focus, select:focus, textarea:focus { outline: none; box-shadow: 0 0 0 2px rgba(16,185,129,0.5) !important; border-color: #10b981 !important; }
+    * { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    .glass { backdrop-filter: blur(16px); background: rgba(15,23,42,0.7); }
   </style>
-<link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#020617">
 </head>
-<body class="text-slate-200 antialiased">
-  <div class="flex min-h-screen">
-    <!-- Sidebar -->
-    <aside id="sidebar" class="fixed md:sticky top-0 z-40 h-screen w-[280px] glass-strong md:translate-x-0 -translate-x-full transition-transform duration-300 flex flex-col">
-      <div class="p-6 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center ring-1 ring-emerald-500/30">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" class="text-emerald-400"><path d="M5 9c-1.5 0-3 .8-3 2.5S3 14 4.5 14H5M19 9c1.5 0 3 .8 3 2.5S21 14 19.5 14H19M9 7c0-1.7 1.3-3 3-3s3 1.3 3 3v2c0 1.7-1.3 3-3 3s-3-1.3-3-3V7Z M7 15c0 2.8 2.2 5 5 5s5-2.2 5-5v-2H7v2Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          </div>
-          <div>
-            <h1 class="font-bold text-xl tracking-tight">BúfaloPro</h1>
-            <p class="text-[11px] text-emerald-400/80 -mt-1 font-medium tracking-widest">v3 CORRIGIDO</p>
-          </div>
+<body class="bg-[#020617] text-slate-100">
+<div class="flex h-screen overflow-hidden">
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="w-64 bg-slate-950 border-r border-slate-800 flex flex-col fixed lg:relative z-30 h-full transition-all -translate-x-full lg:translate-x-0">
+    <div class="p-5 border-b border-slate-800">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-900/30">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5"><path d="M4 11c0-2 1-3 3-3s2.5 1 3 2c.5-1 1.5-2 3-2s3 1 3 3c0 3-3 5-6 8-3-3-6-5-6-8Z"/></svg>
         </div>
-        <button id="btn-close-sidebar" class="md:hidden p-2 hover:bg-slate-800 rounded-lg"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      
-      <nav class="px-3 space-y-1.5 flex-1 overflow-y-auto">
-        <button data-view="dashboard" class="nav-item active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-medium transition hover:bg-slate-800/60"><i data-lucide="layout-dashboard" class="w-[18px] h-[18px]"></i> Dashboard</button>
-        <button data-view="rebanho" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-medium transition hover:bg-slate-800/60"><i data-lucide="beef" class="w-[18px] h-[18px]"></i> Rebanho</button>
-        <button data-view="novilhos" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-medium transition hover:bg-slate-800/60"><i data-lucide="trending-up" class="w-[18px] h-[18px]"></i> Novilhos</button>
-        <button data-view="racao" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-medium transition hover:bg-slate-800/60"><i data-lucide="wheat" class="w-[18px] h-[18px]"></i> Ração</button>
-        <button data-view="pessoal" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-medium transition hover:bg-slate-800/60"><i data-lucide="users" class="w-[18px] h-[18px]"></i> Pessoal</button>
-        <button data-view="financeiro" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-medium transition hover:bg-slate-800/60"><i data-lucide="dollar-sign" class="w-[18px] h-[18px]"></i> Financeiro</button>
-        <button data-view="configuracoes" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[14px] font-medium transition hover:bg-slate-800/60"><i data-lucide="settings" class="w-[18px] h-[18px]"></i> Configurações</button>
-      </nav>
-
-      <div class="p-4 mt-auto">
-        <div class="glass rounded-xl p-3 text-xs text-slate-400">
-          <p>Dados salvos localmente</p>
-          <p class="text-emerald-400 font-mono">bufalopro_v3</p>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight">BúfaloPro</h1>
+          <p class="text-[11px] text-slate-500 font-medium -mt-1">v4 • SUPABASE</p>
         </div>
       </div>
-    </aside>
-
-    <!-- Main -->
-    <div class="flex-1 min-w-0">
-      <header class="sticky top-0 z-30 glass border-b border-slate-800/50 md:hidden">
-        <div class="flex items-center gap-3 px-4 h-14">
-          <button id="btn-menu" class="p-2 hover:bg-slate-800 rounded-lg"><i data-lucide="menu" class="w-5 h-5"></i></button>
-          <span class="font-semibold">BúfaloPro v3</span>
-        </div>
-      </header>
-
-      <main class="p-4 md:p-8 max-w-[1600px] mx-auto">
-        <!-- DASHBOARD -->
-        <section id="view-dashboard" class="view space-y-6">
-          <div>
-            <h2 class="text-2xl md:text-3xl font-bold tracking-tight">Dashboard</h2>
-            <p class="text-slate-400 mt-1">Visão geral da fazenda em tempo real</p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-            <div class="glass rounded-2xl p-5 hover:ring-1 hover:ring-emerald-500/20 transition">
-              <div class="flex items-center justify-between"><p class="text-sm text-slate-400">Total Rebanho</p><i data-lucide="beef" class="w-5 h-5 text-emerald-400"></i></div>
-              <p id="kpi-rebanho" class="text-3xl font-bold mt-3">0</p><p class="text-xs text-slate-500 mt-1">animais ativos</p>
-            </div>
-            <div class="glass rounded-2xl p-5 hover:ring-1 hover:ring-emerald-500/20 transition">
-              <div class="flex items-center justify-between"><p class="text-sm text-slate-400">Novilhos</p><i data-lucide="trending-up" class="w-5 h-5 text-emerald-400"></i></div>
-              <p id="kpi-novilhos" class="text-3xl font-bold mt-3">0</p><p class="text-xs text-slate-500 mt-1">em engorda</p>
-            </div>
-            <div class="glass rounded-2xl p-5 hover:ring-1 hover:ring-emerald-500/20 transition">
-              <div class="flex items-center justify-between"><p class="text-sm text-slate-400">Estoque Ração</p><i data-lucide="wheat" class="w-5 h-5 text-emerald-400"></i></div>
-              <p id="kpi-estoque" class="text-3xl font-bold mt-3">0 kg</p><p class="text-xs text-slate-500 mt-1">total disponível</p>
-            </div>
-            <div class="glass rounded-2xl p-5 hover:ring-1 hover:ring-emerald-500/20 transition">
-              <div class="flex items-center justify-between"><p class="text-sm text-slate-400">Receita Mês</p><i data-lucide="arrow-up-right" class="w-5 h-5 text-emerald-400"></i></div>
-              <p id="kpi-receita" class="text-3xl font-bold mt-3 text-emerald-400">R$ 0</p><p class="text-xs text-slate-500 mt-1" id="kpi-receita-mes">—</p>
-            </div>
-            <div class="glass rounded-2xl p-5 hover:ring-1 hover:ring-emerald-500/20 transition">
-              <div class="flex items-center justify-between"><p class="text-sm text-slate-400">Despesa Mês</p><i data-lucide="arrow-down-right" class="w-5 h-5 text-red-400"></i></div>
-              <p id="kpi-despesa" class="text-3xl font-bold mt-3 text-red-400">R$ 0</p><p class="text-xs text-slate-500 mt-1" id="kpi-despesa-mes">—</p>
-            </div>
-            <div class="glass rounded-2xl p-5 hover:ring-1 hover:ring-emerald-500/20 transition">
-              <div class="flex items-center justify-between"><p class="text-sm text-slate-400">Lucro Mês</p><i data-lucide="piggy-bank" class="w-5 h-5 text-emerald-400"></i></div>
-              <p id="kpi-lucro" class="text-3xl font-bold mt-3">R$ 0</p><p class="text-xs text-slate-500 mt-1">receita - despesa</p>
-            </div>
-          </div>
-
-          <div class="glass rounded-2xl p-6">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="font-semibold">Receita vs Despesa (6 meses)</h3>
-              <div class="flex items-center gap-4 text-xs"><span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500"></span>Receita</span><span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-500"></span>Despesa</span></div>
-            </div>
-            <div class="h-[280px]"><canvas id="chart-financeiro"></canvas></div>
-          </div>
-        </section>
-
-        <!-- REBANHO -->
-        <section id="view-rebanho" class="view hidden space-y-5">
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div><h2 class="text-2xl md:text-3xl font-bold">Rebanho</h2><p class="text-slate-400 mt-1">Gestão completa do seu plantel</p></div>
-            <div class="flex gap-2">
-              <div class="relative"><i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"></i><input id="search-rebanho" placeholder="Buscar por brinco ou nome..." class="pl-9 pr-4 py-2.5 w-[240px] rounded-xl border text-sm focus:ring-2 focus:ring-emerald-500/50" /></div>
-              <button id="btn-novo-animal" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl font-medium flex items-center gap-2 transition shadow-lg shadow-emerald-900/20"><i data-lucide="plus" class="w-4 h-4"></i>Novo Animal</button>
-            </div>
-          </div>
-          <div class="glass rounded-2xl overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-slate-950/60 text-slate-400 uppercase text-[11px] tracking-wider">
-                  <tr><th class="text-left px-4 py-3 font-medium">Brinco</th><th class="text-left px-4 py-3 font-medium">Nome</th><th class="text-left px-4 py-3 font-medium">Categoria</th><th class="text-left px-4 py-3 font-medium">Sexo</th><th class="text-left px-4 py-3 font-medium">Idade</th><th class="text-left px-4 py-3 font-medium">Peso</th><th class="text-left px-4 py-3 font-medium">Status</th><th class="text-right px-4 py-3 font-medium">Ações</th></tr>
-                </thead>
-                <tbody id="tbody-rebanho" class="divide-y divide-slate-800/70"></tbody>
-              </table>
-            </div>
-            <div id="empty-rebanho" class="hidden p-12 text-center text-slate-500"><i data-lucide="beef" class="w-12 h-12 mx-auto mb-3 opacity-30"></i><p>Nenhum animal cadastrado</p><p class="text-xs mt-1">Clique em "Novo Animal" para começar</p></div>
-          </div>
-        </section>
-
-        <!-- NOVILHOS -->
-        <section id="view-novilhos" class="view hidden space-y-5">
-          <div><h2 class="text-2xl md:text-3xl font-bold">Novilhos</h2><p class="text-slate-400 mt-1">Acompanhamento de ganho de peso</p></div>
-          <div id="grid-novilhos" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-          <div id="empty-novilhos" class="hidden glass rounded-2xl p-12 text-center text-slate-500"><i data-lucide="trending-up" class="w-12 h-12 mx-auto mb-3 opacity-30"></i><p>Nenhum novilho cadastrado</p></div>
-        </section>
-
-        <!-- RAÇÃO -->
-        <section id="view-racao" class="view hidden space-y-5">
-          <div class="flex justify-between items-end">
-            <div><h2 class="text-2xl md:text-3xl font-bold">Ração</h2><p class="text-slate-400 mt-1">Controle de estoque e custos</p></div>
-            <button id="btn-novo-racao" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl font-medium flex items-center gap-2 transition"><i data-lucide="plus" class="w-4 h-4"></i>Novo Insumo</button>
-          </div>
-          <div class="glass rounded-2xl overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-slate-950/60 text-slate-400 uppercase text-[11px]"><tr><th class="text-left px-4 py-3">Insumo</th><th class="text-left px-4 py-3">Quantidade</th><th class="text-left px-4 py-3">Est. Mínimo</th><th class="text-left px-4 py-3">Custo Unit.</th><th class="text-left px-4 py-3">Total</th><th class="text-left px-4 py-3">Status</th><th class="text-right px-4 py-3">Ações</th></tr></thead>
-                <tbody id="tbody-racao" class="divide-y divide-slate-800/70"></tbody>
-              </table>
-            </div>
-            <div id="empty-racao" class="hidden p-12 text-center text-slate-500">Nenhum insumo cadastrado</div>
-          </div>
-        </section>
-
-        <!-- PESSOAL -->
-        <section id="view-pessoal" class="view hidden space-y-5">
-          <div class="flex justify-between items-end">
-            <div><h2 class="text-2xl md:text-3xl font-bold">Pessoal</h2><p class="text-slate-400 mt-1">Funcionários da fazenda</p></div>
-            <button id="btn-novo-pessoal" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl font-medium flex items-center gap-2 transition"><i data-lucide="plus" class="w-4 h-4"></i>Novo Funcionário</button>
-          </div>
-          <div class="glass rounded-2xl overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-slate-950/60 text-slate-400 uppercase text-[11px]"><tr><th class="text-left px-4 py-3">Nome</th><th class="text-left px-4 py-3">Função</th><th class="text-left px-4 py-3">Salário</th><th class="text-left px-4 py-3">Admissão</th><th class="text-left px-4 py-3">Contato</th><th class="text-right px-4 py-3">Ações</th></tr></thead>
-                <tbody id="tbody-pessoal" class="divide-y divide-slate-800/70"></tbody>
-              </table>
-            </div>
-            <div id="empty-pessoal" class="hidden p-12 text-center text-slate-500">Nenhum funcionário cadastrado</div>
-          </div>
-        </section>
-
-        <!-- FINANCEIRO -->
-        <section id="view-financeiro" class="view hidden space-y-5">
-          <div class="flex justify-between items-end">
-            <div><h2 class="text-2xl md:text-3xl font-bold">Financeiro</h2><p class="text-slate-400 mt-1">Receitas e despesas</p></div>
-            <button id="btn-novo-financeiro" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-xl font-medium flex items-center gap-2 transition"><i data-lucide="plus" class="w-4 h-4"></i>Novo Lançamento</button>
-          </div>
-          <div class="glass rounded-2xl overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-slate-950/60 text-slate-400 uppercase text-[11px]"><tr><th class="text-left px-4 py-3">Data</th><th class="text-left px-4 py-3">Descrição</th><th class="text-left px-4 py-3">Tipo</th><th class="text-left px-4 py-3">Categoria</th><th class="text-left px-4 py-3">Valor</th><th class="text-right px-4 py-3">Ações</th></tr></thead>
-                <tbody id="tbody-financeiro" class="divide-y divide-slate-800/70"></tbody>
-              </table>
-            </div>
-            <div id="empty-financeiro" class="hidden p-12 text-center text-slate-500">Nenhum lançamento cadastrado</div>
-          </div>
-        </section>
-
-        <!-- CONFIGURAÇÕES -->
-        <section id="view-configuracoes" class="view hidden space-y-5">
-          <div><h2 class="text-2xl md:text-3xl font-bold">Configurações</h2><p class="text-slate-400 mt-1">Backup e integrações</p></div>
-          <div class="grid md:grid-cols-2 gap-5">
-            <div class="glass rounded-2xl p-6 space-y-4">
-              <h3 class="font-semibold flex items-center gap-2"><i data-lucide="database" class="w-4 h-4 text-emerald-400"></i>Backup de Dados</h3>
-              <p class="text-sm text-slate-400">Exporte ou importe todos os dados do sistema.</p>
-              <div class="flex flex-wrap gap-2 pt-2">
-                <button id="btn-exportar" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i>Exportar JSON</button>
-                <button id="btn-importar" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-medium flex items-center gap-2"><i data-lucide="upload" class="w-4 h-4"></i>Importar CSV</button>
-                <input type="file" id="input-csv" accept=".csv,.json" class="hidden" />
-                <button id="btn-limpar" class="px-4 py-2.5 rounded-xl bg-red-950/50 hover:bg-red-900/50 text-red-400 text-sm font-medium flex items-center gap-2 ring-1 ring-red-900/50"><i data-lucide="trash-2" class="w-4 h-4"></i>Limpar Dados</button>
-              </div>
-            <div class="glass rounded-2xl p-6 space-y-4">
-              <h3 class="font-semibold flex items-center gap-2"><i data-lucide="cloud" class="w-4 h-4 text-emerald-400"></i>Integração Supabase</h3>
-              <p class="text-sm text-slate-400">Conecte ao Supabase para sincronização na nuvem.</p>
-              <div class="space-y-3">
-                <div><label class="text-xs text-slate-400">Supabase URL</label><input id="cfg-url" placeholder="https://xxx.supabase.co" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" /></div>
-                <div><label class="text-xs text-slate-400">Supabase KEY (anon)</label><input id="cfg-key" placeholder="eyJ..." class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" /></div>
-                <button id="btn-salvar-cfg" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium">Salvar Configurações</button>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
     </div>
-  </div>
+    <nav class="p-3 space-y-1.5 flex-1">
+      <button data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-slate-900 text-white"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>Dashboard</button>
+      <button data-nav="rebanho" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-900 text-slate-400 hover:text-white"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4.5c-3 0-5 2-5 4.5S9 14 12 17c3-3 5-5 5-8s-2-4.5-5-4.5z"/></svg>Rebanho</button>
+      <button data-nav="racao" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-900 text-slate-400 hover:text-white"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-4M4 7h4m8 0v10M8 7v10M8 17h8M4 11h16"/></svg>Ração</button>
+      <button data-nav="pessoal" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-900 text-slate-400 hover:text-white"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Pessoal</button>
+      <button data-nav="financeiro" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-900 text-slate-400 hover:text-white"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8c-2.5 0-5 1-5 3s2.5 3 5 3 5-1 5-3-2.5-3-5-3z"/><path d="M19 12v7a2 2 0 01-2 2H7a2 2 0 01-2-2v-7"/></svg>Financeiro</button>
+      <button data-nav="config" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-900 text-slate-400 hover:text-white"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33h.01a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h.01a1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.01c0 .6.36 1.14.91 1.37.56.24 1.2.15 1.67-.23l.06-.06"/></svg>Configurações</button>
+    </nav>
+    <div class="p-3 border-t border-slate-800">
+      <div class="bg-slate-900 rounded-xl p-3 text-xs">
+        <div class="flex items-center gap-2 mb-1">
+          <span id="status-dot" class="text-amber-400">●</span>
+          <span id="status-text" class="font-medium">Offline - Local</span>
+        </div>
+        <p class="text-slate-500">Dados sincronizam automaticamente</p>
+      </div>
+    </div>
+  </aside>
 
-  <div id="modal-root"></div>
-  <div id="toast" class="fixed bottom-6 right-6 z-[100] hidden"></div>
+  <!-- MAIN -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="h-[64px] glass border-b border-slate-800 sticky top-0 z-20 flex items-center justify-between px-4 lg:px-6">
+      <div class="flex items-center gap-3">
+        <button id="menu-btn" class="lg:hidden p-2 hover:bg-slate-800 rounded-lg"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <h2 id="page-title" class="text-xl font-semibold">Dashboard</h2>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="syncData()" class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-sm transition"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6M3 12a9 9 0 0115-6.7l3-2.7M3 22v-6h6M21 12a9 9 0 01-15 6.7l-3 2.7"/></svg> Sincronizar</button>
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500"></div>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto p-4 lg:p-6">
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 backdrop-blur">
+            <div class="flex items-start justify-between"><p class="text-slate-400 text-sm">Total Rebanho</p><div class="p-2 bg-emerald-500/10 rounded-lg"><svg width="18" height="18" class="text-emerald-400" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4.5c-3 0-5 2-5 4.5S9 14 12 17c3-3 5-5 5-8s-2-4.5-5-4.5z"/></svg></div></div>
+            <p id="kpi-animais" class="text-3xl font-bold mt-3">0</p>
+            <p class="text-xs text-emerald-400 mt-1">● Ativos</p>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+            <div class="flex items-start justify-between"><p class="text-slate-400 text-sm">Peso Médio</p><div class="p-2 bg-cyan-500/10 rounded-lg"><svg width="18" height="18" class="text-cyan-400" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6l3 1m0 0l-3 9a2 2 0 002 2h10a2 2 0 002-2l-3-9m-7 0h7"/></svg></div></div>
+            <p id="kpi-peso" class="text-3xl font-bold mt-3">0 kg</p>
+            <p class="text-xs text-slate-500 mt-1">Última pesagem</p>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+            <div class="flex items-start justify-between"><p class="text-slate-400 text-sm">Estoque Ração</p><div class="p-2 bg-amber-500/10 rounded-lg"><svg width="18" height="18" class="text-amber-400" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-4M4 7h4m8 0v10M8 7v10"/></svg></div></div>
+            <p id="kpi-racao" class="text-3xl font-bold mt-3">0 kg</p>
+            <p class="text-xs text-amber-400 mt-1">Consumo diário</p>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+            <div class="flex items-start justify-between"><p class="text-slate-400 text-sm">Saldo Mês</p><div class="p-2 bg-violet-500/10 rounded-lg"><svg width="18" height="18" class="text-violet-400" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8c-2.5 0-5 1-5 3s2.5 3 5 3 5-1 5-3-2.5-3-5-3z"/></svg></div></div>
+            <p id="kpi-saldo" class="text-3xl font-bold mt-3">R$ 0</p>
+            <p class="text-xs text-slate-500 mt-1">Receitas - Despesas</p>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+            <h3 class="font-semibold mb-4">Atividade Recente</h3>
+            <div id="recent-list" class="space-y-3 text-sm"></div>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5">
+            <h3 class="font-semibold mb-4">Ações Rápidas</h3>
+            <div class="space-y-2">
+              <button onclick="openModalAnimal()" class="w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 transition flex items-center gap-2"><span class="w-7 h-7 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400">+</span> Novo Animal</button>
+              <button onclick="navigate('racao'); openModalRacao()" class="w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 transition flex items-center gap-2"><span class="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">+</span> Entrada Ração</button>
+              <button onclick="navigate('financeiro'); openModalFinanceiro()" class="w-full text-left px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 transition flex items-center gap-2"><span class="w-7 h-7 rounded-lg bg-violet-500/20 flex items-center justify-center text-violet-400">+</span> Lançamento</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REBANHO -->
+      <section id="view-rebanho" class="view hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="relative flex-1 max-w-md"><input id="search-rebanho" placeholder="Buscar por brinco ou nome..." class="w-full bg-slate-900 border-slate-800 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"><svg class="absolute left-3 top-3 text-slate-500" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="6"/><path d="M12 12l5 5"/></svg></div>
+          <button onclick="openModalAnimal()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-medium text-sm flex items-center gap-2 shadow-lg shadow-emerald-900/20"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 3v10M3 8h10"/></svg>Novo Animal</button>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-950/70 text-slate-400 text-xs uppercase"><tr><th class="text-left px-4 py-3 font-medium">Brinco</th><th class="text-left px-4 py-3 font-medium">Nome</th><th class="text-left px-4 py-3 font-medium">Categoria</th><th class="text-left px-4 py-3 font-medium">Sexo</th><th class="text-left px-4 py-3 font-medium">Idade</th><th class="text-left px-4 py-3 font-medium">Peso</th><th class="text-left px-4 py-3 font-medium">Status</th><th class="text-right px-4 py-3 font-medium">Ações</th></tr></thead>
+              <tbody id="tbody-rebanho" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- RAÇÃO -->
+      <section id="view-racao" class="view hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold">Estoque de Ração</h3>
+          <button onclick="openModalRacao()" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-500 rounded-xl font-medium text-sm flex items-center gap-2"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 3v10M3 8h10"/></svg>Nova Entrada</button>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-950/70 text-slate-400 text-xs uppercase"><tr><th class="text-left px-4 py-3">Produto</th><th class="text-left px-4 py-3">Quantidade</th><th class="text-left px-4 py-3">Custo/kg</th><th class="text-left px-4 py-3">Fornecedor</th><th class="text-right px-4 py-3">Ações</th></tr></thead>
+              <tbody id="tbody-racao" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PESSOAL -->
+      <section id="view-pessoal" class="view hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold">Equipe</h3>
+          <button onclick="openModalPessoal()" class="px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 rounded-xl font-medium text-sm flex items-center gap-2"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 3v10M3 8h10"/></svg>Novo Colaborador</button>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-950/70 text-slate-400 text-xs uppercase"><tr><th class="text-left px-4 py-3">Nome</th><th class="text-left px-4 py-3">Cargo</th><th class="text-left px-4 py-3">Salário</th><th class="text-left px-4 py-3">Admissão</th><th class="text-right px-4 py-3">Ações</th></tr></thead>
+              <tbody id="tbody-pessoal" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINANCEIRO -->
+      <section id="view-financeiro" class="view hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-semibold">Lançamentos</h3>
+          <button onclick="openModalFinanceiro()" class="px-4 py-2.5 bg-violet-600 hover:bg-violet-500 rounded-xl font-medium text-sm flex items-center gap-2"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 3v10M3 8h10"/></svg>Novo Lançamento</button>
+        </div>
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-950/70 text-slate-400 text-xs uppercase"><tr><th class="text-left px-4 py-3">Data</th><th class="text-left px-4 py-3">Tipo</th><th class="text-left px-4 py-3">Descrição</th><th class="text-left px-4 py-3">Categoria</th><th class="text-right px-4 py-3">Valor</th><th class="text-right px-4 py-3">Ações</th></tr></thead>
+              <tbody id="tbody-financeiro" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONFIG -->
+      <section id="view-config" class="view hidden max-w-2xl">
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6">
+          <h3 class="text-lg font-semibold mb-1">Conexão Supabase</h3>
+          <p class="text-slate-400 text-sm mb-6">Configure para salvar na nuvem e sincronizar entre dispositivos.</p>
+          <div class="space-y-4">
+            <div><label class="text-sm text-slate-400 mb-1 block">Project URL</label><input id="cfg-url" placeholder="https://xxx.supabase.co" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"></div>
+            <div><label class="text-sm text-slate-400 mb-1 block">Anon Public Key</label><input id="cfg-key" placeholder="eyJhbGciOi..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50"></div>
+            <div class="flex gap-2 pt-2">
+              <button onclick="saveConfig()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-medium">Salvar e Conectar</button>
+              <button onclick="testConnection()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm">Testar</button>
+              <button onclick="disconnectSupabase()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm text-red-400">Desconectar</button>
+            </div>
+            <div class="pt-4 border-t border-slate-800 text-xs text-slate-500">
+              <p class="mb-2 font-medium text-slate-400">Tabelas necessárias no Supabase:</p>
+              <pre class="bg-slate-950 p-3 rounded-lg overflow-x-auto">rebanho(id uuid, brinco text, nome text, categoria text, sexo text, data_nasc date, peso_atual numeric, status text, origem text, created_at timestamp)
+estoque_racao(id uuid, produto text, quantidade numeric, unidade text, custo_kg numeric, fornecedor text, created_at timestamp)
+pessoal(id uuid, nome text, cargo text, salario numeric, data_admissao date, telefone text, created_at timestamp)
+financeiro(id uuid, tipo text, descricao text, valor numeric, data date, categoria text, forma_pagamento text, created_at timestamp)</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- MODAIS -->
+<div id="modal-animal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl">
+    <div class="flex items-center justify-between p-5 border-b border-slate-800"><h3 class="font-semibold" id="modal-animal-title">Novo Animal</h3><button onclick="closeModal('modal-animal')" class="p-1 hover:bg-slate-800 rounded-lg">✕</button></div>
+    <form id="form-animal" class="p-5 grid grid-cols-2 gap-3">
+      <div><label class="text-xs text-slate-400">Brinco*</label><input name="brinco" required class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div><label class="text-xs text-slate-400">Nome</label><input name="nome" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div><label class="text-xs text-slate-400">Categoria</label><select name="categoria" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"><option>Bezerra</option><option>Bezerro</option><option>Novilha</option><option>Garrote</option><option>Vaca</option><option>Touro</option></select></div>
+      <div><label class="text-xs text-slate-400">Sexo</label><select name="sexo" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"><option>Fêmea</option><option>Macho</option></select></div>
+      <div><label class="text-xs text-slate-400">Nascimento</label><input type="date" name="data_nasc" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div><label class="text-xs text-slate-400">Peso (kg)</label><input type="number" step="0.1" name="peso_atual" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div><label class="text-xs text-slate-400">Status</label><select name="status" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"><option>Ativo</option><option>Vendido</option><option>Morto</option></select></div>
+      <div><label class="text-xs text-slate-400">Origem</label><input name="origem" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div class="col-span-2 flex justify-end gap-2 pt-3"><button type="button" onclick="closeModal('modal-animal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm">Cancelar</button><button class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-medium">Salvar</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="modal-racao" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md">
+    <div class="flex items-center justify-between p-5 border-b border-slate-800"><h3 class="font-semibold">Entrada de Ração</h3><button onclick="closeModal('modal-racao')" class="p-1 hover:bg-slate-800 rounded-lg">✕</button></div>
+    <form id="form-racao" class="p-5 space-y-3">
+      <div><label class="text-xs text-slate-400">Produto*</label><input name="produto" required class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-slate-400">Quantidade</label><input type="number" step="0.1" name="quantidade" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div><div><label class="text-xs text-slate-400">Unidade</label><select name="unidade" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"><option>kg</option><option>ton</option><option>saca</option></select></div></div>
+      <div><label class="text-xs text-slate-400">Custo/kg (R$)</label><input type="number" step="0.01" name="custo_kg" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div><label class="text-xs text-slate-400">Fornecedor</label><input name="fornecedor" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal('modal-racao')" class="px-4 py-2 rounded-xl bg-slate-800 text-sm">Cancelar</button><button class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-sm font-medium">Salvar</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="modal-pessoal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md">
+    <div class="flex items-center justify-between p-5 border-b border-slate-800"><h3 class="font-semibold">Colaborador</h3><button onclick="closeModal('modal-pessoal')" class="p-1 hover:bg-slate-800 rounded-lg">✕</button></div>
+    <form id="form-pessoal" class="p-5 space-y-3">
+      <div><label class="text-xs text-slate-400">Nome*</label><input name="nome" required class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div><label class="text-xs text-slate-400">Cargo</label><input name="cargo" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-slate-400">Salário (R$)</label><input type="number" step="0.01" name="salario" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div><div><label class="text-xs text-slate-400">Admissão</label><input type="date" name="data_admissao" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div></div>
+      <div><label class="text-xs text-slate-400">Telefone</label><input name="telefone" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal('modal-pessoal')" class="px-4 py-2 rounded-xl bg-slate-800 text-sm">Cancelar</button><button class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-sm font-medium">Salvar</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="modal-financeiro" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+  <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md">
+    <div class="flex items-center justify-between p-5 border-b border-slate-800"><h3 class="font-semibold">Lançamento Financeiro</h3><button onclick="closeModal('modal-financeiro')" class="p-1 hover:bg-slate-800 rounded-lg">✕</button></div>
+    <form id="form-financeiro" class="p-5 space-y-3">
+      <div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-slate-400">Tipo</label><select name="tipo" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"><option>Receita</option><option>Despesa</option></select></div><div><label class="text-xs text-slate-400">Data</label><input type="date" name="data" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div></div>
+      <div><label class="text-xs text-slate-400">Descrição*</label><input name="descricao" required class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div>
+      <div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-slate-400">Valor (R$)</label><input type="number" step="0.01" name="valor" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div><div><label class="text-xs text-slate-400">Categoria</label><input name="categoria" class="mt-1 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm"></div></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal('modal-financeiro')" class="px-4 py-2 rounded-xl bg-slate-800 text-sm">Cancelar</button><button class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-sm font-medium">Salvar</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="fixed bottom-5 right-5 z-[100] hidden"></div>
 
 <script>
-document.addEventListener('DOMContentLoaded', async () => {
-  // Estado principal - INICIA VAZIO
-  const state = { rebanho: [], racao: [], pessoal: [], financeiro: [], config: { supabaseUrl: '', supabaseKey: '' } };
-  const STORAGE_KEY = 'bufalopro_v3';
-  const $ = (id) => document.getElementById(id);
-  const $$ = (sel) => document.querySelectorAll(sel);
-  const fmtBRL = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v)||0);
-  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-  const todayISO = () => new Date().toISOString().slice(0,10);
+// ==================== ESTADO GLOBAL ====================
+const state = { rebanho:[], racao:[], pessoal:[], financeiro:[], config:{ supabaseUrl:'', supabaseKey:'' } };
+let supabaseClient = null;
+let isOnline = false;
+let editingId = null;
 
-  // ----- Persistência -----
-  function load() {
+// ==================== SUPABASE ====================
+function initSupabase() {
+  if (state.config.supabaseUrl && state.config.supabaseKey) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) Object.assign(state, JSON.parse(raw));
-    } catch(e) { console.error('Erro ao carregar', e); }
+      supabaseClient = window.supabase.createClient(state.config.supabaseUrl, state.config.supabaseKey);
+      return true;
+    } catch (e) { console.error(e); supabaseClient = null; }
   }
-  function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    showToast('Salvo com sucesso', 'success');
-  }
+  return false;
+}
 
-  // ----- UI Utils -----
-  function showToast(msg, type='success') {
-    const el = $('toast');
-    el.innerHTML = `<div class="glass-strong px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 ${type==='success'?'text-emerald-400':'text-red-400'}"><i data-lucide="${type==='success'?'check-circle':'alert-circle'}" class="w-4 h-4"></i><span class="text-sm font-medium text-slate-200">${msg}</span></div>`;
-    el.classList.remove('hidden');
-    lucide.createIcons();
-    setTimeout(()=> el.classList.add('hidden'), 2500);
-  }
-  function calcIdade(dataNasc) {
-    if (!dataNasc) return '-';
-    const nasc = new Date(dataNasc);
-    const hoje = new Date();
-    let anos = hoje.getFullYear() - nasc.getFullYear();
-    let meses = hoje.getMonth() - nasc.getMonth();
-    if (meses < 0) { anos--; meses += 12; }
-    if (anos > 0) return `${anos}a ${meses}m`;
-    return `${meses}m`;
-  }
-  function diasVida(dataNasc) {
-    if (!dataNasc) return 1;
-    return Math.max(1, Math.floor((Date.now() - new Date(dataNasc).getTime()) / 86400000));
-  }
+async function testConnection() {
+  if (!supabaseClient) return false;
+  try {
+    const { error } = await supabaseClient.from('rebanho').select('id').limit(1);
+    isOnline = !error;
+    updateConnectionStatus(isOnline);
+    return isOnline;
+  } catch { isOnline = false; updateConnectionStatus(false); return false; }
+}
 
-  // ----- Navegação -----
-  function showView(view) {
-    $$('.view').forEach(v => v.classList.add('hidden'));
-    $('view-' + view).classList.remove('hidden');
-    $$('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-    if (window.innerWidth < 768) $('sidebar').classList.add('-translate-x-full');
-  }
-  $$('[data-view]').forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.view)));
-  $('btn-menu').addEventListener('click', () => $('sidebar').classList.remove('-translate-x-full'));
-  $('btn-close-sidebar').addEventListener('click', () => $('sidebar').classList.add('-translate-x-full'));
+// Função requerida
+async function saveToSupabase(tabela, dados) {
+  if (!supabaseClient) throw new Error('Sem conexão');
+  return await supabaseClient.from(tabela).insert(dados);
+}
 
-  // ----- Modais -----
-  function closeModal() { $('modal-root').innerHTML = ''; }
-  function openModal(title, content) {
-    $('modal-root').innerHTML = `
-      <div id="modal-backdrop" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div class="glass-strong w-full max-w-2xl rounded-2xl shadow-2xl max-h-[90vh] flex flex-col">
-          <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800">
-            <h3 class="text-lg font-semibold">${title}</h3>
-            <button id="modal-close" class="p-2 hover:bg-slate-800 rounded-lg transition"><i data-lucide="x" class="w-5 h-5"></i></button>
-          </div>
-          <div class="overflow-y-auto p-6">${content}</div>
-        </div>
-      </div>`;
-    $('modal-close').addEventListener('click', closeModal);
-    $('modal-backdrop').addEventListener('click', e => { if (e.target.id === 'modal-backdrop') closeModal(); });
-    lucide.createIcons();
-  }
-
-  // ----- REBANHO CRUD -----
-  function renderRebanho(filtro='') {
-    const tbody = $('tbody-rebanho');
-    tbody.innerHTML = '';
-    const termo = filtro.toLowerCase();
-    const dados = state.rebanho.filter(a => !termo || a.brinco?.toLowerCase().includes(termo) || a.nome?.toLowerCase().includes(termo));
-    
-    $('empty-rebanho').classList.toggle('hidden', dados.length > 0);
-    
-    dados.forEach(a => {
-      const tr = document.createElement('tr');
-      tr.className = 'hover:bg-slate-900/40 transition';
-      tr.innerHTML = `
-        <td class="px-4 py-3 font-mono text-emerald-400">${a.brinco||''}</td>
-        <td class="px-4 py-3">${a.nome||'-'}</td>
-        <td class="px-4 py-3"><span class="px-2 py-1 rounded-lg bg-slate-800 text-xs">${a.categoria||''}</span></td>
-        <td class="px-4 py-3">${a.sexo||''}</td>
-        <td class="px-4 py-3 text-slate-400">${calcIdade(a.data_nasc)}</td>
-        <td class="px-4 py-3">${a.peso ? a.peso + ' kg' : '-'}</td>
-        <td class="px-4 py-3"><span class="px-2 py-1 rounded-lg text-xs ${a.status==='Ativo'?'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/20':a.status==='Vendido'?'bg-blue-500/15 text-blue-400':a.status==='Morto'?'bg-red-500/15 text-red-400':'bg-slate-700/50 text-slate-300'}">${a.status||''}</span></td>
-        <td class="px-4 py-3 text-right">
-          <div class="flex justify-end gap-1">
-            <button class="btn-edit p-1.5 hover:bg-slate-800 rounded-lg" data-id="${a.id}" title="Editar"><i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i></button>
-            <button class="btn-delete p-1.5 hover:bg-slate-800 rounded-lg text-red-400" data-id="${a.id}" title="Excluir"><i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i></button>
-          </div>
-        </td>`;
-      tbody.appendChild(tr);
-    });
-    lucide.createIcons();
-  }
-  $('search-rebanho').addEventListener('input', e => renderRebanho(e.target.value));
-  $('tbody-rebanho').addEventListener('click', e => {
-    const btn = e.target.closest('button'); if(!btn) return;
-    const id = btn.dataset.id;
-    if (btn.classList.contains('btn-edit')) openModalAnimal(state.rebanho.find(x=>x.id===id));
-    if (btn.classList.contains('btn-delete')) deleteAnimal(id);
-  });
-  function deleteAnimal(id) {
-    if (!confirm('Excluir este animal permanentemente?')) return;
-    state.rebanho = state.rebanho.filter(a => a.id !== id);
-    save(); renderAll();
-  }
-  $('btn-novo-animal').addEventListener('click', () => openModalAnimal());
-
-  function openModalAnimal(animal=null) {
-    const isEdit = !!animal;
-    openModal(isEdit ? 'Editar Animal' : 'Novo Animal', `
-      <form id="form-animal" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div><label class="text-xs text-slate-400">Brinco *</label><input name="brinco" required value="${animal?.brinco||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" placeholder="001"></div>
-        <div><label class="text-xs text-slate-400">Nome</label><input name="nome" value="${animal?.nome||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" placeholder="Ex: Estrela"></div>
-        <div><label class="text-xs text-slate-400">Categoria *</label>
-          <select name="categoria" required class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm">
-            ${['Matriz','Reprodutor','Novilho','Novilha','Bezerro','Bezerra','Garrote','Vaca Leiteira'].map(o=>`<option ${animal?.categoria===o?'selected':''}>${o}</option>`).join('')}
-          </select>
-        </div>
-        <div><label class="text-xs text-slate-400">Sexo *</label>
-          <select name="sexo" required class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm">
-            ${['Macho','Fêmea'].map(o=>`<option ${animal?.sexo===o?'selected':''}>${o}</option>`).join('')}
-          </select>
-        </div>
-        <div><label class="text-xs text-slate-400">Data Nascimento</label><input type="date" name="data_nasc" value="${animal?.data_nasc||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div><label class="text-xs text-slate-400">Peso Atual (kg)</label><input type="number" step="0.1" name="peso" value="${animal?.peso||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" placeholder="450"></div>
-        <div><label class="text-xs text-slate-400">Peso Inicial (kg)</label><input type="number" step="0.1" name="peso_inicial" value="${animal?.peso_inicial||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" placeholder="35"></div>
-        <div><label class="text-xs text-slate-400">Status</label>
-          <select name="status" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm">
-            ${['Ativo','Lactação','Seca','Vendido','Morto'].map(o=>`<option ${animal?.status===o?'selected':''}>${o}</option>`).join('')}
-          </select>
-        </div>
-        <div><label class="text-xs text-slate-400">Origem</label><input name="origem" value="${animal?.origem||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" placeholder="Nascimento / Compra"></div>
-        <div><label class="text-xs text-slate-400">Observações</label><input name="obs" value="${animal?.obs||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div class="md:col-span-2 flex justify-end gap-2 pt-2">
-          <button type="button" onclick="document.getElementById('modal-close').click()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm">Cancelar</button>
-          <button class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium">Salvar Animal</button>
-        </div>
-      </form>`);
-    $('form-animal').addEventListener('submit', e => {
-      e.preventDefault();
-      const data = Object.fromEntries(new FormData(e.target));
-      if (isEdit) Object.assign(animal, data);
-      else state.rebanho.push({ id: uid(), ...data, status: data.status || 'Ativo' });
-      save(); renderAll(); closeModal();
-    });
-  }
-
-  // ----- NOVILHOS -----
-  function renderNovilhos() {
-    const grid = $('grid-novilhos');
-    grid.innerHTML = '';
-    const novilhos = state.rebanho.filter(a => ['Novilho','Novilha'].includes(a.categoria) && a.status === 'Ativo');
-    $('empty-novilhos').classList.toggle('hidden', novilhos.length > 0);
-    novilhos.forEach(n => {
-      const pesoAtual = Number(n.peso)||0;
-      const pesoIni = Number(n.peso_inicial)||35;
-      const ganho = Math.max(0, pesoAtual - pesoIni);
-      const dias = diasVida(n.data_nasc);
-      const gmd = ganho / dias;
-      const meta = 450;
-      const progresso = Math.min(100, (pesoAtual / meta) * 100);
-      const card = document.createElement('div');
-      card.className = 'glass rounded-2xl p-5 hover:ring-1 hover:ring-emerald-500/20 transition';
-      card.innerHTML = `
-        <div class="flex items-start justify-between">
-          <div><p class="font-mono text-emerald-400 font-medium">${n.brinco}</p><p class="text-sm text-slate-300">${n.nome||n.categoria}</p></div>
-          <span class="px-2 py-1 rounded-lg bg-slate-800 text-[11px]">${calcIdade(n.data_nasc)}</span>
-        </div>
-        <div class="mt-4 space-y-2">
-          <div class="flex justify-between text-sm"><span class="text-slate-400">Peso atual</span><span class="font-medium">${pesoAtual} kg</span></div>
-          <div class="flex justify-between text-sm"><span class="text-slate-400">Ganho total</span><span class="font-medium text-emerald-400">+${ganho.toFixed(1)} kg</span></div>
-          <div class="flex justify-between text-sm"><span class="text-slate-400">GMD</span><span class="font-medium">${gmd.toFixed(3)} kg/dia</span></div>
-        </div>
-        <div class="mt-4">
-          <div class="flex justify-between text-[11px] text-slate-500 mb-1"><span>Progresso para ${meta}kg</span><span>${progresso.toFixed(0)}%</span></div>
-          <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 transition-all" style="width:${progresso}%"></div></div>
-        </div>`;
-      grid.appendChild(card);
-    });
-  }
-
-  // ----- RAÇÃO -----
-  function renderRacao() {
-    const tbody = $('tbody-racao'); tbody.innerHTML = '';
-    $('empty-racao').classList.toggle('hidden', state.racao.length > 0);
-    state.racao.forEach(i => {
-      const total = (Number(i.quantidade)||0) * (Number(i.custo_unit)||0);
-      const baixo = (Number(i.quantidade)||0) < (Number(i.estoque_min)||0);
-      const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-900/40';
-      tr.innerHTML = `
-        <td class="px-4 py-3 font-medium">${i.insumo}</td>
-        <td class="px-4 py-3">${i.quantidade} ${i.unidade||'kg'}</td>
-        <td class="px-4 py-3 text-slate-400">${i.estoque_min||0}</td>
-        <td class="px-4 py-3">${fmtBRL(i.custo_unit)}</td>
-        <td class="px-4 py-3">${fmtBRL(total)}</td>
-        <td class="px-4 py-3"><span class="px-2 py-1 rounded-lg text-xs ${baixo?'bg-red-500/15 text-red-400 ring-1 ring-red-500/20':'bg-emerald-500/15 text-emerald-400'}">${baixo?'Baixo':'OK'}</span></td>
-        <td class="px-4 py-3 text-right">
-          <button class="btn-edit p-1.5 hover:bg-slate-800 rounded-lg" data-id="${i.id}"><i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i></button>
-          <button class="btn-delete p-1.5 hover:bg-slate-800 rounded-lg text-red-400" data-id="${i.id}"><i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i></button>
-        </td>`;
-      tbody.appendChild(tr);
-    });
-    lucide.createIcons();
-  }
-  $('btn-novo-racao').addEventListener('click', () => openModalRacao());
-  $('tbody-racao').addEventListener('click', e => {
-    const b = e.target.closest('button'); if(!b) return;
-    const it = state.racao.find(x=>x.id===b.dataset.id);
-    if (b.classList.contains('btn-edit')) openModalRacao(it);
-    if (b.classList.contains('btn-delete')) { if(confirm('Excluir insumo?')) { state.racao = state.racao.filter(x=>x.id!==it.id); save(); renderAll(); } }
-  });
-  function openModalRacao(item=null) {
-    const isEdit = !!item;
-    openModal(isEdit?'Editar Insumo':'Novo Insumo', `
-      <form id="form-racao" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="md:col-span-2"><label class="text-xs text-slate-400">Insumo *</label><input name="insumo" required value="${item?.insumo||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" placeholder="Milho moído"></div>
-        <div><label class="text-xs text-slate-400">Quantidade</label><input type="number" step="0.1" name="quantidade" value="${item?.quantidade||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div><label class="text-xs text-slate-400">Unidade</label><select name="unidade" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm">${['kg','saca','L','ton'].map(u=>`<option ${item?.unidade===u?'selected':''}>${u}</option>`).join('')}</select></div>
-        <div><label class="text-xs text-slate-400">Estoque Mínimo</label><input type="number" name="estoque_min" value="${item?.estoque_min||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div><label class="text-xs text-slate-400">Custo Unitário (R$)</label><input type="number" step="0.01" name="custo_unit" value="${item?.custo_unit||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div class="md:col-span-2"><label class="text-xs text-slate-400">Fornecedor</label><input name="fornecedor" value="${item?.fornecedor||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div class="md:col-span-2 flex justify-end gap-2 pt-2">
-          <button type="button" onclick="document.getElementById('modal-close').click()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm">Cancelar</button>
-          <button class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium">Salvar</button>
-        </div>
-      </form>`);
-    $('form-racao').addEventListener('submit', e => {
-      e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
-      if (isEdit) Object.assign(item, d); else state.racao.push({ id: uid(), ...d });
-      save(); renderAll(); closeModal();
-    });
-  }
-
-  // ----- PESSOAL -----
-  function renderPessoal() {
-    const tbody = $('tbody-pessoal'); tbody.innerHTML = '';
-    $('empty-pessoal').classList.toggle('hidden', state.pessoal.length > 0);
-    state.pessoal.forEach(p => {
-      const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-900/40';
-      tr.innerHTML = `<td class="px-4 py-3 font-medium">${p.nome}</td><td class="px-4 py-3">${p.funcao||''}</td><td class="px-4 py-3">${p.salario?fmtBRL(p.salario):'-'}</td><td class="px-4 py-3 text-slate-400">${p.admissao||'-'}</td><td class="px-4 py-3">${p.telefone||''}</td><td class="px-4 py-3 text-right"><button class="btn-edit p-1.5 hover:bg-slate-800 rounded-lg" data-id="${p.id}"><i data-lucide="pencil" class="w-4 h-4"></i></button><button class="btn-delete p-1.5 hover:bg-slate-800 rounded-lg text-red-400" data-id="${p.id}"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>`;
-      tbody.appendChild(tr);
-    });
-    lucide.createIcons();
-  }
-  $('btn-novo-pessoal').addEventListener('click', () => openModalPessoal());
-  $('tbody-pessoal').addEventListener('click', e => {
-    const b = e.target.closest('button'); if(!b) return;
-    const p = state.pessoal.find(x=>x.id===b.dataset.id);
-    if (b.classList.contains('btn-edit')) openModalPessoal(p);
-    if (b.classList.contains('btn-delete')) { if(confirm('Excluir funcionário?')) { state.pessoal = state.pessoal.filter(x=>x.id!==p.id); save(); renderAll(); } }
-  });
-  function openModalPessoal(p=null) {
-    const isEdit = !!p;
-    openModal(isEdit?'Editar Funcionário':'Novo Funcionário', `
-      <form id="form-pessoal" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div><label class="text-xs text-slate-400">Nome *</label><input name="nome" required value="${p?.nome||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div><label class="text-xs text-slate-400">Função</label><input name="funcao" value="${p?.funcao||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" placeholder="Vaqueiro"></div>
-        <div><label class="text-xs text-slate-400">Salário (R$)</label><input type="number" step="0.01" name="salario" value="${p?.salario||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div><label class="text-xs text-slate-400">Admissão</label><input type="date" name="admissao" value="${p?.admissao||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div class="md:col-span-2"><label class="text-xs text-slate-400">Telefone</label><input name="telefone" value="${p?.telefone||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div class="md:col-span-2 flex justify-end gap-2 pt-2"><button type="button" onclick="document.getElementById('modal-close').click()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm">Cancelar</button><button class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium">Salvar</button></div>
-      </form>`);
-    $('form-pessoal').addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); if(isEdit) Object.assign(p,d); else state.pessoal.push({id:uid(),...d}); save(); renderAll(); closeModal(); });
-  }
-
-  // ----- FINANCEIRO -----
-  function renderFinanceiro() {
-    const tbody = $('tbody-financeiro'); tbody.innerHTML = '';
-    $('empty-financeiro').classList.toggle('hidden', state.financeiro.length > 0);
-    [...state.financeiro].sort((a,b)=> (b.data||'').localeCompare(a.data||'')).forEach(f => {
-      const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-900/40';
-      tr.innerHTML = `<td class="px-4 py-3 text-slate-400">${f.data||''}</td><td class="px-4 py-3">${f.descricao||''}</td><td class="px-4 py-3"><span class="px-2 py-1 rounded-lg text-xs ${f.tipo==='Receita'?'bg-emerald-500/15 text-emerald-400':'bg-red-500/15 text-red-400'}">${f.tipo}</span></td><td class="px-4 py-3 text-slate-400">${f.categoria||''}</td><td class="px-4 py-3 font-medium ${f.tipo==='Receita'?'text-emerald-400':'text-red-400'}">${fmtBRL(f.valor)}</td><td class="px-4 py-3 text-right"><button class="btn-edit p-1.5 hover:bg-slate-800 rounded-lg" data-id="${f.id}"><i data-lucide="pencil" class="w-4 h-4"></i></button><button class="btn-delete p-1.5 hover:bg-slate-800 rounded-lg text-red-400" data-id="${f.id}"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>`;
-      tbody.appendChild(tr);
-    });
-    lucide.createIcons();
-  }
-  $('btn-novo-financeiro').addEventListener('click', () => openModalFinanceiro());
-  $('tbody-financeiro').addEventListener('click', e => {
-    const b = e.target.closest('button'); if(!b) return;
-    const f = state.financeiro.find(x=>x.id===b.dataset.id);
-    if (b.classList.contains('btn-edit')) openModalFinanceiro(f);
-    if (b.classList.contains('btn-delete')) { if(confirm('Excluir lançamento?')) { state.financeiro = state.financeiro.filter(x=>x.id!==f.id); save(); renderAll(); } }
-  });
-  function openModalFinanceiro(f=null) {
-    const isEdit = !!f;
-    openModal(isEdit?'Editar Lançamento':'Novo Lançamento', `
-      <form id="form-fin" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div><label class="text-xs text-slate-400">Data *</label><input type="date" name="data" required value="${f?.data||todayISO()}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div><label class="text-xs text-slate-400">Tipo *</label><select name="tipo" required class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"><option ${f?.tipo==='Receita'?'selected':''}>Receita</option><option ${f?.tipo==='Despesa'?'selected':''}>Despesa</option></select></div>
-        <div class="md:col-span-2"><label class="text-xs text-slate-400">Descrição *</label><input name="descricao" required value="${f?.descricao||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" placeholder="Venda de leite"></div>
-        <div><label class="text-xs text-slate-400">Categoria</label><input name="categoria" value="${f?.categoria||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm" placeholder="Leite, Ração, etc"></div>
-        <div><label class="text-xs text-slate-400">Valor (R$) *</label><input type="number" step="0.01" name="valor" required value="${f?.valor||''}" class="w-full mt-1 px-3 py-2.5 rounded-xl border text-sm"></div>
-        <div class="md:col-span-2 flex justify-end gap-2 pt-2"><button type="button" onclick="document.getElementById('modal-close').click()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm">Cancelar</button><button class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium">Salvar</button></div>
-      </form>`);
-    $('form-fin').addEventListener('submit', e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); if(isEdit) Object.assign(f,d); else state.financeiro.push({id:uid(),...d}); save(); renderAll(); closeModal(); });
-  }
-
-  // ----- DASHBOARD -----
-  let financeChart;
-  function renderDashboard() {
-    const ativos = state.rebanho.filter(a=>a.status==='Ativo');
-    $('kpi-rebanho').textContent = ativos.length;
-    $('kpi-novilhos').textContent = ativos.filter(a=>['Novilho','Novilha'].includes(a.categoria)).length;
-    const estoqueKg = state.racao.reduce((s,i)=> s + (Number(i.quantidade)||0) * (i.unidade==='ton'?1000:1), 0);
-    $('kpi-estoque').textContent = estoqueKg.toLocaleString('pt-BR') + ' kg';
-
-    const hoje = new Date(); const ym = `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,'0')}`;
-    const recMes = state.financeiro.filter(f=>f.tipo==='Receita' && f.data?.startsWith(ym)).reduce((s,f)=>s+Number(f.valor||0),0);
-    const desMes = state.financeiro.filter(f=>f.tipo==='Despesa' && f.data?.startsWith(ym)).reduce((s,f)=>s+Number(f.valor||0),0);
-    $('kpi-receita').textContent = fmtBRL(recMes);
-    $('kpi-despesa').textContent = fmtBRL(desMes);
-    $('kpi-lucro').textContent = fmtBRL(recMes - desMes);
-    $('kpi-receita-mes').textContent = hoje.toLocaleDateString('pt-BR',{month:'long'});
-    $('kpi-despesa-mes').textContent = hoje.toLocaleDateString('pt-BR',{month:'long'});
-    $('kpi-lucro').className = `text-3xl font-bold mt-3 ${recMes-desMes>=0?'text-emerald-400':'text-red-400'}`;
-
-    // Gráfico
-    const meses = []; const rec = []; const des = [];
-    for (let i=5;i>=0;i--) {
-      const d = new Date(hoje.getFullYear(), hoje.getMonth()-i, 1);
-      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-      meses.push(d.toLocaleDateString('pt-BR',{month:'short'}));
-      rec.push(state.financeiro.filter(f=>f.tipo==='Receita'&&f.data?.startsWith(key)).reduce((s,f)=>s+Number(f.valor||0),0));
-      des.push(state.financeiro.filter(f=>f.tipo==='Despesa'&&f.data?.startsWith(key)).reduce((s,f)=>s+Number(f.valor||0),0));
-    }
-    const ctx = $('chart-financeiro');
-    if (financeChart) financeChart.destroy();
-    financeChart = new Chart(ctx, {
-      type: 'line',
-      data: { labels: meses, datasets: [
-        { label:'Receita', data: rec, borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.15)', tension:.4, fill:true, borderWidth:2, pointRadius:3 },
-        { label:'Despesa', data: des, borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,0.12)', tension:.4, fill:true, borderWidth:2, pointRadius:3 }
-      ]},
-      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ grid:{color:'rgba(148,163,184,0.08)'} , ticks:{color:'#94a3b8'}}, y:{ grid:{color:'rgba(148,163,184,0.08)'}, ticks:{color:'#94a3b8', callback:v=>'R$ '+v} } } }
-    });
-  }
-
-  // ----- CONFIGURAÇÕES -----
-  $('btn-exportar').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `bufalopro-backup-${todayISO()}.json`; a.click();
-    showToast('Backup exportado');
-  });
-  $('btn-importar').addEventListener('click', () => $('input-csv').click());
-  $('input-csv').addEventListener('change', e => {
-    const file = e.target.files[0]; if(!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        if (file.name.endsWith('.json')) {
-          const data = JSON.parse(reader.result);
-          Object.assign(state, data); save(); renderAll(); showToast('JSON importado');
-        } else {
-          // CSV simples para rebanho: brinco,nome,categoria,sexo,data_nasc,peso
-          const linhas = reader.result.split('\n').slice(1);
-          linhas.forEach(l => {
-            const [brinco,nome,categoria,sexo,data_nasc,peso] = l.split(',');
-            if (brinco) state.rebanho.push({ id: uid(), brinco: brinco.trim(), nome:nome?.trim(), categoria:categoria?.trim(), sexo:sexo?.trim(), data_nasc:data_nasc?.trim(), peso:peso?.trim(), status:'Ativo' });
-          });
-          save(); renderAll(); showToast('CSV importado');
-        }
-      } catch(err){ alert('Erro ao importar'); }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  });
-  $('btn-limpar').addEventListener('click', () => {
-    if (confirm('APAGAR TODOS OS DADOS? Esta ação não pode ser desfeita.')) {
-      localStorage.removeItem(STORAGE_KEY); location.reload();
-    }
-  });
-  $('btn-salvar-cfg').addEventListener('click', () => {
-    state.config.supabaseUrl = $('cfg-url').value;
-    state.config.supabaseKey = $('cfg-key').value;
-    save(); showToast('Configurações salvas');
-  });
-
-  // ----- Render Geral -----
-  function renderAll() {
-    renderDashboard();
-    renderRebanho($('search-rebanho').value);
-    renderNovilhos();
-    renderRacao();
-    renderPessoal();
-    renderFinanceiro();
-    $('cfg-url').value = state.config.supabaseUrl || '';
-    $('cfg-key').value = state.config.supabaseKey || '';
-    lucide.createIcons();
-  }
-
-  // Inicialização
-  
-  // --- Carrega config do Vercel /api/config ---
-  async function loadVercelConfig() {
+async function loadData() {
+  if (supabaseClient) {
     try {
-      const r = await fetch('/api/config');
-      if (r.ok) {
-        const cfg = await r.json();
-        if (cfg.supabaseUrl) {
-          state.config.supabaseUrl = cfg.supabaseUrl;
-          state.config.supabaseKey = cfg.supabaseKey;
-          save();
-          console.log('Supabase conectado via Vercel env');
-        }
-      }
-    } catch(e) { console.log('Sem /api/config, usando local'); }
+      const [r, ra, p, f] = await Promise.all([
+        supabaseClient.from('rebanho').select('*').order('created_at', { ascending: false }),
+        supabaseClient.from('estoque_racao').select('*').order('created_at', { ascending: false }),
+        supabaseClient.from('pessoal').select('*').order('created_at', { ascending: false }),
+        supabaseClient.from('financeiro').select('*').order('created_at', { ascending: false })
+      ]);
+      if (r.error) throw r.error;
+      state.rebanho = r.data || [];
+      state.racao = ra.data || [];
+      state.pessoal = p.data || [];
+      state.financeiro = f.data || [];
+      isOnline = true;
+      updateConnectionStatus(true);
+      showToast('Dados carregados do Supabase');
+    } catch (err) {
+      console.error('Erro Supabase:', err);
+      isOnline = false;
+      updateConnectionStatus(false);
+      loadFromLocal();
+      showToast('Falha na nuvem - usando dados locais', 'warn');
+    }
+  } else {
+    loadFromLocal();
+    updateConnectionStatus(false);
   }
-
-  load();
-  await loadVercelConfig();
   renderAll();
-  showView('dashboard');
-  lucide.createIcons();
+}
 
-  // Atalho: Ctrl+N novo animal
-  window.addEventListener('keydown', e => { if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='n') { e.preventDefault(); if(!$('view-rebanho').classList.contains('hidden')) openModalAnimal(); } });
+function loadFromLocal() {
+  const local = JSON.parse(localStorage.getItem('bufalopro_v4') || '{}');
+  state.rebanho = local.rebanho || [];
+  state.racao = local.racao || [];
+  state.pessoal = local.pessoal || [];
+  state.financeiro = local.financeiro || [];
+}
+
+function persistLocal() {
+  localStorage.setItem('bufalopro_v4', JSON.stringify({
+    rebanho: state.rebanho,
+    racao: state.racao,
+    pessoal: state.pessoal,
+    financeiro: state.financeiro
+  }));
+}
+
+function updateConnectionStatus(online) {
+  const dot = document.getElementById('status-dot');
+  const text = document.getElementById('status-text');
+  if (online) {
+    dot.className = 'text-emerald-400';
+    text.textContent = 'Online - Supabase';
+    dot.textContent = '●';
+  } else {
+    dot.className = 'text-amber-400';
+    text.textContent = 'Offline - Local';
+    dot.textContent = '●';
+  }
+}
+
+// ==================== INIT ====================
+async function initializeApp() {
+  // 1. tenta /api/config (Vercel)
+  try {
+    const res = await fetch('/api/config');
+    if (res.ok) {
+      const cfg = await res.json();
+      if (cfg.supabaseUrl) state.config = cfg;
+    }
+  } catch {}
+
+  // 2. localStorage
+  const saved = localStorage.getItem('bufalopro_config');
+  if (saved) state.config = { ...state.config, ...JSON.parse(saved) };
+
+  document.getElementById('cfg-url').value = state.config.supabaseUrl || '';
+  document.getElementById('cfg-key').value = state.config.supabaseKey || '';
+
+  // 3. init supabase
+  if (initSupabase()) await testConnection();
+
+  // 4. load data
+  await loadData();
+}
+
+// ==================== UI HELPERS ====================
+function navigate(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+  document.getElementById('view-' + view).classList.remove('hidden');
+  document.getElementById('page-title').textContent = {dashboard:'Dashboard',rebanho:'Rebanho',racao:'Ração',pessoal:'Pessoal',financeiro:'Financeiro',config:'Configurações'}[view];
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('bg-slate-900', b.dataset.nav === view);
+    b.classList.toggle('text-white', b.dataset.nav === view);
+    b.classList.toggle('text-slate-400', b.dataset.nav !== view);
+  });
+  if (window.innerWidth < 1024) document.getElementById('sidebar').classList.add('-translate-x-full');
+}
+
+function showToast(msg, type='success') {
+  const el = document.getElementById('toast');
+  const bg = type === 'success' ? 'bg-emerald-600' : type === 'warn' ? 'bg-amber-600' : 'bg-red-600';
+  el.className = `fixed bottom-5 right-5 z-[100] px-4 py-3 rounded-xl shadow-2xl text-sm font-medium text-white ${bg} animate-in slide-in-from-bottom-2`;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('flex'); }
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('flex'); }
+
+function calcIdade(data) {
+  if (!data) return '-';
+  const d = new Date(data); const diff = Date.now() - d.getTime();
+  const anos = Math.floor(diff / (365.25*24*3600*1000));
+  const meses = Math.floor((diff % (365.25*24*3600*1000)) / (30.44*24*3600*1000));
+  return anos > 0 ? `${anos}a ${meses}m` : `${meses}m`;
+}
+
+// ==================== RENDER ====================
+function renderAll() {
+  renderDashboard();
+  renderRebanho();
+  renderRacao();
+  renderPessoal();
+  renderFinanceiro();
+}
+
+function renderDashboard() {
+  document.getElementById('kpi-animais').textContent = state.rebanho.filter(a=>a.status==='Ativo').length;
+  const pesoMedio = state.rebanho.length ? (state.rebanho.reduce((s,a)=>s+(parseFloat(a.peso_atual)||0),0)/state.rebanho.length).toFixed(0) : 0;
+  document.getElementById('kpi-peso').textContent = pesoMedio + ' kg';
+  const estoque = state.racao.reduce((s,r)=>s+(parseFloat(r.quantidade)||0),0);
+  document.getElementById('kpi-racao').textContent = estoque.toFixed(0) + ' kg';
+  const receitas = state.financeiro.filter(f=>f.tipo==='Receita').reduce((s,f)=>s+(parseFloat(f.valor)||0),0);
+  const despesas = state.financeiro.filter(f=>f.tipo==='Despesa').reduce((s,f)=>s+(parseFloat(f.valor)||0),0);
+  document.getElementById('kpi-saldo').textContent = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(receitas-despesas);
+
+  const recent = document.getElementById('recent-list');
+  const items = [...state.rebanho.slice(0,3).map(a=>({t:`Animal ${a.brinco} cadastrado`, s:'Rebanho'})), ...state.financeiro.slice(0,2).map(f=>({t:f.descricao, s:f.tipo}))];
+  recent.innerHTML = items.length ? items.map(i=>`<div class="flex items-center justify-between p-3 bg-slate-950/50 rounded-xl border border-slate-800"><div><p>${i.t}</p><p class="text-xs text-slate-500">${i.s}</p></div><span class="text-slate-600">›</span></div>`).join('') : '<p class="text-slate-500 text-center py-6">Nenhuma atividade</p>';
+}
+
+function renderRebanho() {
+  const q = (document.getElementById('search-rebanho').value || '').toLowerCase();
+  const tbody = document.getElementById('tbody-rebanho');
+  const data = state.rebanho.filter(a => !q || a.brinco?.toLowerCase().includes(q) || a.nome?.toLowerCase().includes(q));
+  tbody.innerHTML = data.map(a => `
+    <tr class="hover:bg-slate-800/40">
+      <td class="px-4 py-3 font-mono text-emerald-400">${a.brinco}</td>
+      <td class="px-4 py-3">${a.nome||'-'}</td>
+      <td class="px-4 py-3 text-slate-400">${a.categoria||'-'}</td>
+      <td class="px-4 py-3">${a.sexo||'-'}</td>
+      <td class="px-4 py-3 text-slate-400">${calcIdade(a.data_nasc)}</td>
+      <td class="px-4 py-3">${a.peso_atual||0} kg</td>
+      <td class="px-4 py-3"><span class="px-2 py-1 rounded-full text-[11px] ${a.status==='Ativo'?'bg-emerald-500/15 text-emerald-400':'bg-slate-700 text-slate-300'}">${a.status||'Ativo'}</span></td>
+      <td class="px-4 py-3 text-right"><button onclick="openModalAnimal('${a.id}')" class="text-slate-400 hover:text-white mr-3">Editar</button><button onclick="deleteAnimal('${a.id}')" class="text-red-400 hover:text-red-300">Excluir</button></td>
+    </tr>`).join('') || `<tr><td colspan="8" class="text-center py-10 text-slate-500">Nenhum animal cadastrado</td></tr>`;
+}
+
+function renderRacao() {
+  const tbody = document.getElementById('tbody-racao');
+  tbody.innerHTML = state.racao.map(r=>`
+    <tr class="hover:bg-slate-800/40">
+      <td class="px-4 py-3">${r.produto}</td>
+      <td class="px-4 py-3">${r.quantidade} ${r.unidade}</td>
+      <td class="px-4 py-3">R$ ${parseFloat(r.custo_kg||0).toFixed(2)}</td>
+      <td class="px-4 py-3 text-slate-400">${r.fornecedor||'-'}</td>
+      <td class="px-4 py-3 text-right"><button onclick="openModalRacao('${r.id}')" class="text-slate-400 hover:text-white mr-3">Editar</button><button onclick="deleteRacao('${r.id}')" class="text-red-400">Excluir</button></td>
+    </tr>`).join('') || `<tr><td colspan="5" class="text-center py-10 text-slate-500">Sem estoque</td></tr>`;
+}
+
+function renderPessoal() {
+  const tbody = document.getElementById('tbody-pessoal');
+  tbody.innerHTML = state.pessoal.map(p=>`
+    <tr class="hover:bg-slate-800/40">
+      <td class="px-4 py-3">${p.nome}</td>
+      <td class="px-4 py-3 text-slate-400">${p.cargo||'-'}</td>
+      <td class="px-4 py-3">R$ ${parseFloat(p.salario||0).toLocaleString('pt-BR')}</td>
+      <td class="px-4 py-3 text-slate-400">${p.data_admissao?new Date(p.data_admissao).toLocaleDateString('pt-BR'):'-'}</td>
+      <td class="px-4 py-3 text-right"><button onclick="openModalPessoal('${p.id}')" class="text-slate-400 hover:text-white mr-3">Editar</button><button onclick="deletePessoal('${p.id}')" class="text-red-400">Excluir</button></td>
+    </tr>`).join('') || `<tr><td colspan="5" class="text-center py-10 text-slate-500">Nenhum colaborador</td></tr>`;
+}
+
+function renderFinanceiro() {
+  const tbody = document.getElementById('tbody-financeiro');
+  tbody.innerHTML = state.financeiro.map(f=>`
+    <tr class="hover:bg-slate-800/40">
+      <td class="px-4 py-3 text-slate-400">${f.data?new Date(f.data).toLocaleDateString('pt-BR'):'-'}</td>
+      <td class="px-4 py-3"><span class="px-2 py-1 rounded-full text-[11px] ${f.tipo==='Receita'?'bg-emerald-500/15 text-emerald-400':'bg-red-500/15 text-red-400'}">${f.tipo}</span></td>
+      <td class="px-4 py-3">${f.descricao}</td>
+      <td class="px-4 py-3 text-slate-400">${f.categoria||'-'}</td>
+      <td class="px-4 py-3 text-right font-medium ${f.tipo==='Receita'?'text-emerald-400':'text-red-400'}">R$ ${parseFloat(f.valor||0).toLocaleString('pt-BR',{minimumFractionDigits:2})}</td>
+      <td class="px-4 py-3 text-right"><button onclick="deleteFinanceiro('${f.id}')" class="text-red-400">Excluir</button></td>
+    </tr>`).join('') || `<tr><td colspan="6" class="text-center py-10 text-slate-500">Nenhum lançamento</td></tr>`;
+}
+
+// ==================== CRUD REBANHO ====================
+function openModalAnimal(id=null) {
+  editingId = id;
+  const form = document.getElementById('form-animal');
+  form.reset();
+  document.getElementById('modal-animal-title').textContent = id ? 'Editar Animal' : 'Novo Animal';
+  if (id) {
+    const a = state.rebanho.find(x=>x.id==id);
+    if (a) Object.keys(a).forEach(k=>{ if(form[k]) form[k].value = a[k]||''; });
+  }
+  openModal('modal-animal');
+}
+
+document.getElementById('form-animal').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const f = e.target;
+  const dados = { brinco:f.brinco.value, nome:f.nome.value, categoria:f.categoria.value, sexo:f.sexo.value, data_nasc:f.data_nasc.value||null, peso_atual:parseFloat(f.peso_atual.value)||0, status:f.status.value, origem:f.origem.value };
+  
+  try {
+    if (supabaseClient && isOnline) {
+      if (editingId) {
+        await supabaseClient.from('rebanho').update(dados).eq('id', editingId);
+      } else {
+        await supabaseClient.from('rebanho').insert([dados]);
+      }
+      showToast('Salvo no Supabase ✓');
+      await loadData();
+    } else {
+      // Fallback local
+      if (editingId) {
+        const idx = state.rebanho.findIndex(a=>a.id==editingId);
+        state.rebanho[idx] = { ...state.rebanho[idx], ...dados };
+      } else {
+        dados.id = Date.now();
+        dados.created_at = new Date().toISOString();
+        state.rebanho.unshift(dados);
+      }
+      persistLocal();
+      showToast('Salvo localmente', 'warn');
+      renderAll();
+    }
+  } catch (err) {
+    console.error(err);
+    showToast('Erro ao salvar', 'error');
+  }
+  closeModal('modal-animal');
 });
+
+async function deleteAnimal(id) {
+  if (!confirm('Excluir este animal?')) return;
+  try {
+    if (supabaseClient && isOnline) {
+      await supabaseClient.from('rebanho').delete().eq('id', id);
+      showToast('Excluído do Supabase');
+      await loadData();
+    } else {
+      state.rebanho = state.rebanho.filter(a=>a.id!=id);
+      persistLocal();
+      showToast('Excluído localmente','warn');
+      renderRebanho();
+    }
+  } catch { showToast('Erro ao excluir','error'); }
+}
+
+// ==================== CRUD RAÇÃO ====================
+function openModalRacao(id=null){ editingId=id; document.getElementById('form-racao').reset(); if(id){ const r=state.racao.find(x=>x.id==id); if(r) Object.keys(r).forEach(k=>{ const el=document.querySelector('#form-racao [name="'+k+'"]'); if(el) el.value=r[k]||''; }); } openModal('modal-racao'); }
+document.getElementById('form-racao').addEventListener('submit', async e=>{
+  e.preventDefault(); const f=e.target; const dados={ produto:f.produto.value, quantidade:parseFloat(f.quantidade.value)||0, unidade:f.unidade.value, custo_kg:parseFloat(f.custo_kg.value)||0, fornecedor:f.fornecedor.value };
+  try{
+    if(supabaseClient&&isOnline){ if(editingId) await supabaseClient.from('estoque_racao').update(dados).eq('id',editingId); else await supabaseClient.from('estoque_racao').insert([dados]); showToast('Salvo no Supabase ✓'); await loadData(); }
+    else { if(editingId){ const i=state.racao.findIndex(x=>x.id==editingId); state.racao[i]={...state.racao[i],...dados}; } else { dados.id=Date.now(); dados.created_at=new Date().toISOString(); state.racao.unshift(dados); } persistLocal(); showToast('Salvo localmente','warn'); renderAll(); }
+  }catch{ showToast('Erro','error'); }
+  closeModal('modal-racao');
+});
+async function deleteRacao(id){ if(!confirm('Excluir?'))return; if(supabaseClient&&isOnline){ await supabaseClient.from('estoque_racao').delete().eq('id',id); await loadData(); } else { state.racao=state.racao.filter(r=>r.id!=id); persistLocal(); renderRacao(); } showToast('Excluído'); }
+
+// ==================== CRUD PESSOAL ====================
+function openModalPessoal(id=null){ editingId=id; document.getElementById('form-pessoal').reset(); if(id){ const p=state.pessoal.find(x=>x.id==id); if(p) Object.keys(p).forEach(k=>{ const el=document.querySelector('#form-pessoal [name="'+k+'"]'); if(el) el.value=p[k]||''; }); } openModal('modal-pessoal'); }
+document.getElementById('form-pessoal').addEventListener('submit', async e=>{
+  e.preventDefault(); const f=e.target; const dados={ nome:f.nome.value, cargo:f.cargo.value, salario:parseFloat(f.salario.value)||0, data_admissao:f.data_admissao.value||null, telefone:f.telefone.value };
+  try{
+    if(supabaseClient&&isOnline){ if(editingId) await supabaseClient.from('pessoal').update(dados).eq('id',editingId); else await supabaseClient.from('pessoal').insert([dados]); showToast('Salvo no Supabase ✓'); await loadData(); }
+    else { if(editingId){ const i=state.pessoal.findIndex(x=>x.id==editingId); state.pessoal[i]={...state.pessoal[i],...dados}; } else { dados.id=Date.now(); state.pessoal.unshift(dados); } persistLocal(); showToast('Salvo localmente','warn'); renderAll(); }
+  }catch{ showToast('Erro','error'); }
+  closeModal('modal-pessoal');
+});
+async function deletePessoal(id){ if(!confirm('Excluir?'))return; if(supabaseClient&&isOnline){ await supabaseClient.from('pessoal').delete().eq('id',id); await loadData(); } else { state.pessoal=state.pessoal.filter(p=>p.id!=id); persistLocal(); renderPessoal(); } showToast('Excluído'); }
+
+// ==================== CRUD FINANCEIRO ====================
+function openModalFinanceiro(){ editingId=null; document.getElementById('form-financeiro').reset(); document.querySelector('#form-financeiro [name="data"]').valueAsDate=new Date(); openModal('modal-financeiro'); }
+document.getElementById('form-financeiro').addEventListener('submit', async e=>{
+  e.preventDefault(); const f=e.target; const dados={ tipo:f.tipo.value, descricao:f.descricao.value, valor:parseFloat(f.valor.value)||0, data:f.data.value||null, categoria:f.categoria.value, forma_pagamento:'' };
+  try{
+    if(supabaseClient&&isOnline){ await supabaseClient.from('financeiro').insert([dados]); showToast('Salvo no Supabase ✓'); await loadData(); }
+    else { dados.id=Date.now(); state.financeiro.unshift(dados); persistLocal(); showToast('Salvo localmente','warn'); renderAll(); }
+  }catch{ showToast('Erro','error'); }
+  closeModal('modal-financeiro');
+});
+async function deleteFinanceiro(id){ if(!confirm('Excluir?'))return; if(supabaseClient&&isOnline){ await supabaseClient.from('financeiro').delete().eq('id',id); await loadData(); } else { state.financeiro=state.financeiro.filter(x=>x.id!=id); persistLocal(); renderFinanceiro(); } showToast('Excluído'); }
+
+// ==================== CONFIG ====================
+async function saveConfig(){
+  state.config.supabaseUrl = document.getElementById('cfg-url').value.trim();
+  state.config.supabaseKey = document.getElementById('cfg-key').value.trim();
+  localStorage.setItem('bufalopro_config', JSON.stringify(state.config));
+  if(initSupabase()){
+    const ok = await testConnection();
+    if(ok){ await loadData(); showToast('Conectado ao Supabase ✓'); }
+    else showToast('Chave/URL inválida','error');
+  } else { showToast('Configuração removida','warn'); updateConnectionStatus(false); }
+}
+async function syncData(){ showToast('Sincronizando...'); await loadData(); }
+function disconnectSupabase(){ localStorage.removeItem('bufalopro_config'); state.config={supabaseUrl:'',supabaseKey:''}; supabaseClient=null; isOnline=false; updateConnectionStatus(false); document.getElementById('cfg-url').value=''; document.getElementById('cfg-key').value=''; showToast('Desconectado','warn'); loadFromLocal(); renderAll(); }
+
+// ==================== EVENTOS ====================
+document.querySelectorAll('[data-nav]').forEach(btn=> btn.addEventListener('click', ()=> navigate(btn.dataset.nav)));
+document.getElementById('menu-btn').addEventListener('click', ()=> document.getElementById('sidebar').classList.toggle('-translate-x-full'));
+document.getElementById('search-rebanho').addEventListener('input', renderRebanho);
+
+// Expor funções globais para onclick
+window.openModalAnimal = openModalAnimal;
+window.deleteAnimal = deleteAnimal;
+window.openModalRacao = openModalRacao;
+window.deleteRacao = deleteRacao;
+window.openModalPessoal = openModalPessoal;
+window.deletePessoal = deletePessoal;
+window.openModalFinanceiro = openModalFinanceiro;
+window.deleteFinanceiro = deleteFinanceiro;
+window.navigate = navigate;
+window.saveConfig = saveConfig;
+window.testConnection = testConnection;
+window.syncData = syncData;
+window.disconnectSupabase = disconnectSupabase;
+window.closeModal = closeModal;
+
+// Inicializar
+document.addEventListener('DOMContentLoaded', initializeApp);
 </script>
 </body>
 </html>
